@@ -184,6 +184,21 @@ export const StudentTimetableSection = ({
         </div>
       </div>
 
+      {/* Android Home Screen Widget Tip */}
+      <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20 text-xs">
+        <div className="flex items-center gap-2.5">
+          <div className="h-7 w-7 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <span className="font-bold text-foreground">Android Home Screen Widget Available</span>
+            <p className="text-muted-foreground text-[11px]">
+              Long-press your phone's home screen, tap <strong>Widgets</strong> &rarr; <strong>Sankalp Timetable</strong> to view your daily schedule right from your home screen.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {viewMode === 'today_upcoming' ? (
         <div className="space-y-8 animate-in fade-in duration-200">
           {/* TODAY'S CLASSES */}

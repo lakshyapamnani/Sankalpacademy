@@ -29,10 +29,12 @@ import {
   Crown,
   Search,
   Users,
-  Square
+  Square,
+  Sun
 } from "lucide-react";
 import { toast } from "sonner";
 import { soundManager } from "@/lib/soundUtils";
+import { acquireKeepScreenOn, releaseKeepScreenOn } from "@/lib/wakeLockUtils";
 import { 
   Student, 
   Batch, 
@@ -77,6 +79,7 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
 
   // Sound & Visuals
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => soundManager.isEnabled());
+  const [keepScreenOn, setKeepScreenOn] = useState<boolean>(true);
   const [selectedSubject, setSelectedSubject] = useState<string>("Self Study");
   const [customSubject, setCustomSubject] = useState<string>("");
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
@@ -142,6 +145,30 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
       setQuoteIndex(prev => (prev + 1) % MOTIVATIONAL_QUOTES.length);
     }, 20000);
     return () => clearInterval(qInterval);
+  }, []);
+
+  // ─── KEEP SCREEN ALWAYS ON IN POMODORO ─────────────────────────────
+  useEffect(() => {
+    if (keepScreenOn) {
+      acquireKeepScreenOn().catch(() => {});
+    } else {
+      releaseKeepScreenOn().catch(() => {});
+    }
+
+    return () => {
+      releaseKeepScreenOn().catch(() => {});
+    };
+  }, [keepScreenOn]);
+
+  // Fullscreen change listener
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullScreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
   }, []);
 
   // ─── UNBREAKABLE ANTI-CHEAT FOCUS PROTECTION ────────────────────────
@@ -332,6 +359,9 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
     setIsRunning(true);
     setIsInterrupted(false);
     lastActiveTimestampRef.current = Date.now();
+    if (keepScreenOn) {
+      acquireKeepScreenOn().catch(() => {});
+    }
   };
 
   const handlePause = () => {
@@ -343,6 +373,9 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
     setIsInterrupted(false);
     setIsRunning(true);
     lastActiveTimestampRef.current = Date.now();
+    if (keepScreenOn) {
+      acquireKeepScreenOn().catch(() => {});
+    }
   };
 
   const handleReset = () => {
@@ -508,6 +541,33 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
 
           <Button
             variant="ghost"
+            size="sm"
+            onClick={() => {
+              const next = !keepScreenOn;
+              setKeepScreenOn(next);
+              if (next) {
+                toast.success("Screen Always On Active", {
+                  description: "Your screen will stay awake during Pomodoro study sessions.",
+                });
+              } else {
+                toast.info("Screen Always On Disabled", {
+                  description: "Device will follow its normal sleep timeout.",
+                });
+              }
+            }}
+            className={`h-8 px-2.5 rounded-xl text-xs font-bold gap-1.5 transition-all ${
+              keepScreenOn
+                ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 hover:bg-amber-500/20"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+            title={keepScreenOn ? "Screen Always On is Active. Click to turn off." : "Screen Always On is Off. Click to turn on."}
+          >
+            <Sun className={`w-3.5 h-3.5 ${keepScreenOn ? "text-amber-500 fill-amber-500/30 animate-pulse" : "text-muted-foreground"}`} />
+            <span className="hidden sm:inline">{keepScreenOn ? "Screen Awake: ON" : "Screen Awake: OFF"}</span>
+          </Button>
+
+          <Button
+            variant="ghost"
             size="icon"
             onClick={toggleSound}
             className="h-8 w-8 rounded-xl"
@@ -561,7 +621,13 @@ export const PomodoroStudentSection: React.FC<PomodoroStudentSectionProps> = ({ 
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {keepScreenOn && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                      <Sun className="w-3.5 h-3.5 text-amber-500 fill-amber-500/30 animate-pulse" />
+                      Screen Always On
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping inline-block" />
                     Strict Anti-Cheat Guard Active
