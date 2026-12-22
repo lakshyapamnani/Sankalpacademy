@@ -4,4 +4,8 @@
     <string name="title_activity_main">Sankalp Academy</string>
     <string name="package_name">com.sankalpacademy.studentapp</string>
     <string name="custom_url_scheme">com.sankalpacademy.studentapp</string>
+    <string name="widget_timetable_name">Sankalp Timetable</string>
+    <string name="widget_timetable_description">View your daily classes and lecture schedule at a glance.</string>
+    <string name="widget_no_classes">No classes scheduled for today.</string>
+    <string name="widget_open_app">Tap to open Sankalp Academy</string>
 </resources>

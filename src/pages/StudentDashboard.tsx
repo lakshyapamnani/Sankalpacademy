@@ -57,6 +57,7 @@ import {
 import { formatStudyDuration } from "@/lib/pomodoroUtils";
 import { registerForPushNotifications } from "@/lib/messaging";
 import { sendPromptToGemini } from "@/lib/gemini";
+import { syncTimetableToAndroidWidget } from "@/lib/widgetSyncUtils";
 
 const normalizeStatus = (status?: string): string => status?.trim().toLowerCase() ?? "";
 
@@ -381,7 +382,9 @@ const StudentDashboard = () => {
     setNotes(batchNotes);
 
     // Timetable for current week
-    setTimetableLectures(getWeekTimetableLectures(currentWeekMonday));
+    const currentWeekLectures = getWeekTimetableLectures(currentWeekMonday);
+    setTimetableLectures(currentWeekLectures);
+    syncTimetableToAndroidWidget(student, currentWeekLectures);
 
     // Attendance
     let studentAttendance = getStudentAttendance(student.id);
@@ -423,9 +426,13 @@ const StudentDashboard = () => {
     const handleRoleChange = () => {
       loadData();
     };
+    const handleWidgetOpen = () => {
+      setActiveTab("timetable");
+    };
     window.addEventListener('sankalp_role_changed', handleRoleChange);
     window.addEventListener('sankalp_timetable_changed', handleRoleChange);
     window.addEventListener('storage', handleRoleChange);
+    window.addEventListener('open_timetable_tab', handleWidgetOpen);
     
     // Subscribe to realtime updates
     const unsubscribe = subscribeToRealtimeUpdates(() => {
@@ -435,10 +442,18 @@ const StudentDashboard = () => {
       window.removeEventListener('sankalp_role_changed', handleRoleChange);
       window.removeEventListener('sankalp_timetable_changed', handleRoleChange);
       window.removeEventListener('storage', handleRoleChange);
+      window.removeEventListener('open_timetable_tab', handleWidgetOpen);
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Synchronize student timetable with the native Android home screen widget whenever student or lectures change
+  useEffect(() => {
+    if (currentStudent && timetableLectures.length > 0) {
+      syncTimetableToAndroidWidget(currentStudent, timetableLectures);
+    }
+  }, [currentStudent, timetableLectures]);
 
   useEffect(() => {
     if (!currentStudent) return;
